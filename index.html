@@ -152,7 +152,7 @@ function loadState(){
   try { s = JSON.parse(raw || 'null'); } catch(e){ s = null; }
   if (!s || typeof s !== 'object') {
     // 読めない記録で始めると、次の保存（再生を止めただけでも走る）で⭐復習・到達位置が上書きされる。退避して知らせる（2026-12-14）
-    if (raw != null) { LS.set(STORE_KEY + '.broken-' + Date.now(), raw); setTimeout(() => { try { alert('保存データが読めなかったので、空の状態で始めました。元のデータはこの端末内に別名で退避してあります。（' + STORE_KEY + '.broken-…）'); } catch(e){} }, 0); }
+    if (raw != null) { if (!LS.set(STORE_KEY + '.broken-' + Date.now(), raw)) LS.blocked = true; setTimeout(() => { try { alert('保存データが読めなかったので、空の状態で始めました。元のデータはこの端末内に別名で退避してあります。（' + STORE_KEY + '.broken-…）'); } catch(e){} }, 0); }
     return d;
   }
   for (const k of ['pos','far','stars','days']) d[k] = (s[k] && typeof s[k] === 'object') ? s[k] : {};
@@ -171,6 +171,7 @@ function loadState(){
 let S = loadState();
 let saveWarned = false;
 function save(){
+  if (LS.blocked){ if (!saveWarned){ saveWarned = true; toast('保存を止めています（元のデータを退避できなかったので、上書きすると失われます）。端末の空き容量を空けてからアプリを開き直してください。'); } return; }
   if (!LS.set(STORE_KEY, JSON.stringify(S)) && !saveWarned){ saveWarned = true; toast('この端末では記録を保存できません（プライベートブラウズ等）'); }
 }
 

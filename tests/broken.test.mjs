@@ -19,3 +19,12 @@ test('正常な保存データや初回起動では退避しない', () => {
   const a = assertLoads({ today: '2026-12-14T08:00:00+09:00', storage: {} });
   assert.equal(Object.keys(a.__store).filter(k => k.includes('.broken-')).length, 0);
 });
+
+test('退避に失敗したら（容量不足など）元のデータを上書きしない（Codex指摘）', () => {
+  const a = assertLoads({ today: '2026-12-14T08:00:00+09:00', storage: {} });
+  a.$('localStorage.setItem = (k, v) => { if (String(k).includes(".broken-")) throw new Error("QuotaExceeded"); __store[k] = String(v); }');
+  a.__store[KEY] = RAW;
+  a.$('S = loadState()');
+  a.$('save()');
+  assert.equal(a.__store[KEY], RAW);
+});
